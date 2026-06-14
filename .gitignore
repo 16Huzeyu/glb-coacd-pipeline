@@ -1,0 +1,6 @@
+output/
+.cache/
+.pytest_cache/
+coacd-results-local/
+__pycache__/
+*.pyc

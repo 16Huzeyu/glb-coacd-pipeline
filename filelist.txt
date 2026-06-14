@@ -1,0 +1,2 @@
+# Minimal test case: one small Khronos sample GLB (Y-up)
+https://github.com/KhronosGroup/glTF-Sample-Assets/raw/refs/heads/main/Models/BoomBox/glTF-Binary/BoomBox.glb

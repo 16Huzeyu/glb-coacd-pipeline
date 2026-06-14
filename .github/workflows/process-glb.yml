@@ -1,0 +1,60 @@
+name: Process GLB (Y-up to Z-up + CoACD)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  process-models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore GLB download cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/glb
+          key: glb-v1-${{ hashFiles('filelist.txt') }}
+          restore-keys: |
+            glb-v1-
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r scripts/requirements.txt
+
+      - name: Run unit tests (Y-up to Z-up)
+        run: pytest tests/test_y_up_to_z_up.py -v
+
+      - name: Process GLBs from filelist.txt
+        run: >
+          python scripts/process_models.py
+          --filelist filelist.txt
+          --work-dir output
+          --cache-dir .cache/glb
+          --threshold 0.05
+
+      - name: Verify CoACD outputs
+        run: |
+          shopt -s nullglob
+          hulls=(output/*/coacd_hulls/hull_*.obj)
+          if [ ${#hulls[@]} -eq 0 ]; then
+            echo "No CoACD hull OBJ files found under output/*/coacd_hulls/"
+            exit 1
+          fi
+          echo "Found ${#hulls[@]} CoACD hull file(s):"
+          printf '  %s\n' "${hulls[@]}"
+
+      - name: Upload CoACD results
+        uses: actions/upload-artifact@v4
+        with:
+          name: coacd-results
+          path: output/*/coacd_hulls/
+          if-no-files-found: error
+          retention-days: 7
